@@ -151,6 +151,26 @@ func (a allowed) Evaluate(_ context.Context, policy *policyapi.CertificateReques
 		sans = parsed
 	}
 
+	// Collect the extended key usage OIDs that spec.usages cannot name. A
+	// signer may copy them from the CSR into the certificate, so policy has
+	// to read them from the CSR. The CSR has at most one such extension,
+	// because x509.ParseCertificateRequest rejects duplicate extensions.
+	var otherUsages []asn1.ObjectIdentifier
+	for _, ext := range csr.Extensions {
+		if !ext.Id.Equal(utilpki.OIDExtensionExtendedKeyUsage) {
+			continue
+		}
+		_, otherUsages, err = utilpki.UnmarshalExtKeyUsage(ext.Value)
+		if err != nil {
+			// Fail closed: a signer may copy an extension that we cannot
+			// decode.
+			return approver.EvaluationResponse{
+				Result:  approver.ResultDenied,
+				Message: fmt.Sprintf("Extended Key Usage extension could not be decoded: %v", err),
+			}, nil
+		}
+	}
+
 	// Decode the raw Subject DER directly so duplicate CN/SerialNumber RDNs
 	// and unmapped attribute OIDs (e.g. emailAddress, DC, UID) — which the
 	// lossy pkix.Name projection drops or silently overwrites — are visible
@@ -170,6 +190,7 @@ func (a allowed) Evaluate(_ context.Context, policy *policyapi.CertificateReques
 		csr:         csr,
 		sans:        sans,
 		subjectRDNs: subjectRDNs,
+		otherUsages: otherUsages,
 		allowed:     allowed,
 		fldPath:     fldPath,
 	}
@@ -183,6 +204,7 @@ func (a allowed) Evaluate(_ context.Context, policy *policyapi.CertificateReques
 		evaluate.EmailAddresses,
 		evaluate.IsCA,
 		evaluate.Usages,
+		evaluate.OtherUsages,
 		evaluate.OtherNames,
 		evaluateSubject.Organization,
 		evaluateSubject.Country,
@@ -222,6 +244,9 @@ type evaluator struct {
 	// csr.RawSubject — preserves duplicate CN/SerialNumber RDNs and
 	// unmapped attribute OIDs that the lossy pkix.Name projection drops.
 	subjectRDNs pkix.RDNSequence
+	// otherUsages holds the extended key usage OIDs in the CSR that
+	// spec.usages cannot name.
+	otherUsages []asn1.ObjectIdentifier
 	allowed     *policyapi.CertificateRequestPolicyAllowed
 	fldPath     *field.Path
 }
@@ -319,6 +344,19 @@ func (e evaluator) Usages() field.ErrorList {
 			if !util.WildcardSubset(policyUsages, requestUsages) {
 				el = append(el, field.Invalid(e.fldPath.Child("usages"), requestUsages, strings.Join(policyUsages, ", ")))
 			}
+		}
+	}
+	return el
+}
+
+// OtherUsages evaluates the extended key usage OIDs in the CSR that
+// spec.usages cannot name. Each is permitted only when it is listed in
+// allowed.otherUsages.
+func (e evaluator) OtherUsages() field.ErrorList {
+	var el field.ErrorList
+	for _, oid := range e.otherUsages {
+		if !slices.Contains(e.allowed.OtherUsages, oid.String()) {
+			el = append(el, field.Invalid(e.fldPath.Child("otherUsages"), oid.String(), "extended key usage OID is not allowed"))
 		}
 	}
 	return el

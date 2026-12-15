@@ -18,6 +18,7 @@ package allowed
 
 import (
 	"context"
+	"encoding/asn1"
 
 	utilpki "github.com/cert-manager/cert-manager/pkg/util/pki"
 	"k8s.io/apimachinery/pkg/util/validation/field"
@@ -25,6 +26,13 @@ import (
 	policyapi "github.com/cert-manager/approver-policy/pkg/apis/policy/v1alpha1"
 	"github.com/cert-manager/approver-policy/pkg/approver"
 )
+
+// isNamedExtKeyUsageOID reports whether cert-manager has a named key usage
+// for the extended key usage OID.
+func isNamedExtKeyUsageOID(oid asn1.ObjectIdentifier) bool {
+	_, ok := utilpki.ExtKeyUsageFromOID(oid)
+	return ok
+}
 
 // validateOID returns a field error (or nil) for a policy-supplied dotted OID
 // string. It must be a valid, canonical ASN.1 OID — evaluation matches it by
@@ -145,6 +153,19 @@ func (a allowed) Validate(_ context.Context, policy *policyapi.CertificateReques
 			if _, err := a.validators.Get(validation.Rule); err != nil {
 				el = append(el, field.Invalid(path.Child("validations").Index(j), validation.Rule, err.Error()))
 			}
+		}
+	}
+
+	// An OID that `usages` can name is checked against spec.usages and never
+	// against allowed.otherUsages, so listing it here would have no effect.
+	otherUsagesPath := fldPath.Child("otherUsages")
+	for i, oid := range allowed.OtherUsages {
+		path := otherUsagesPath.Index(i)
+		if e := validateOID(path, oid); e != nil {
+			el = append(el, e)
+		} else if parsed, _ := utilpki.ParseObjectIdentifier(oid); isNamedExtKeyUsageOID(parsed) {
+			el = append(el, field.Invalid(path, oid,
+				"this OID has a named key usage; configure it in allowed.usages instead of otherUsages"))
 		}
 	}
 

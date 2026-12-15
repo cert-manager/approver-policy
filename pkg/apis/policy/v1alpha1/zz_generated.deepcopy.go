@@ -95,6 +95,11 @@ func (in *CertificateRequestPolicyAllowed) DeepCopyInto(out *CertificateRequestP
 			copy(*out, *in)
 		}
 	}
+	if in.OtherUsages != nil {
+		in, out := &in.OtherUsages, &out.OtherUsages
+		*out = make([]string, len(*in))
+		copy(*out, *in)
+	}
 	if in.Subject != nil {
 		in, out := &in.Subject, &out.Subject
 		*out = new(CertificateRequestPolicyAllowedX509Subject)

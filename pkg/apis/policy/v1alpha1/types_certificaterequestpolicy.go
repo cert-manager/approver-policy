@@ -137,6 +137,18 @@ type CertificateRequestPolicyAllowed struct {
 	// +optional
 	Usages *[]cmapi.KeyUsage `json:"usages,omitempty"` //nolint:kubeapilinter // optionalfields: pre-existing API; changing it now could break clients, revisit for a future API version
 
+	// otherUsages defines the extended key usage OIDs, other than those
+	// which `usages` can name, that may be present in the Extended Key Usage
+	// extension of the CSR. Each entry is a dotted ASN.1 OID, e.g.
+	// "1.3.6.1.4.1.311.20.2.2" for Microsoft Smart Card Logon.
+	// `spec.usages` in a CertificateRequest cannot express these OIDs, so they
+	// are read from the CSR.
+	// Any such OID in the CSR which is not listed here is denied.
+	// An omitted or empty field denies all of them.
+	// +listType=set
+	// +optional
+	OtherUsages []string `json:"otherUsages,omitempty"`
+
 	// subject declares the X.509 Subject attributes allowed in a
 	// CertificateRequest. An omitted field forbids any Subject attributes
 	// from being requested.
