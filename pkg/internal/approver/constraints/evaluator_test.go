@@ -160,7 +160,7 @@ func Test_Evaluate(t *testing.T) {
 				Result: approver.ResultDenied,
 				Message: field.ErrorList{
 					field.Invalid(field.NewPath("spec.constraints.privateKey.algorithm"), "ECDSA", "RSA"),
-					field.Invalid(field.NewPath("spec.constraints.privateKey.maxSize"), "256", "200"),
+					field.Invalid(field.NewPath("spec.constraints.privateKey.maxSize"), "384", "200"),
 				}.ToAggregate().Error(),
 			},
 		},
