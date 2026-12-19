@@ -51,6 +51,10 @@ func (c constraints) Validate(_ context.Context, policy *policyapi.CertificateRe
 			switch alg := *consts.PrivateKey.Algorithm; alg {
 			case cmapi.RSAKeyAlgorithm, cmapi.ECDSAKeyAlgorithm, cmapi.Ed25519KeyAlgorithm:
 				break
+			// ML-DSA is not supported yet.
+			// See https://github.com/cert-manager/approver-policy/issues/1110
+			case cmapi.MLDSAKeyAlgorithm:
+				fallthrough
 			default:
 				el = append(el, field.NotSupported(fldPath.Child("algorithm"), alg, []string{string(cmapi.RSAKeyAlgorithm), string(cmapi.ECDSAKeyAlgorithm), string(cmapi.Ed25519KeyAlgorithm)}))
 			}
