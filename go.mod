@@ -3,7 +3,7 @@ module github.com/cert-manager/approver-policy
 go 1.27.4
 
 require (
-	cel.dev/cel-go v0.33.4
+	cel.dev/cel-go v0.33.5
 	github.com/cert-manager/cert-manager v1.22.0
 	github.com/go-logr/logr v1.4.4
 	github.com/google/go-cmp v0.7.0
