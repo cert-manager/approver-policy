@@ -32,6 +32,7 @@ import (
 func Test_Validate(t *testing.T) {
 	badAlg := cmapi.PrivateKeyAlgorithm("bad-alg")
 	edAlg := cmapi.Ed25519KeyAlgorithm
+	mldsaAlg := cmapi.MLDSAKeyAlgorithm
 	rsaAlg := cmapi.RSAKeyAlgorithm
 
 	tests := map[string]struct {
@@ -73,6 +74,23 @@ func Test_Validate(t *testing.T) {
 					field.Invalid(field.NewPath("spec.constraints.maxDuration"), "-2m0s", "maxDuration must be the same value as minDuration or larger"),
 					field.Invalid(field.NewPath("spec.constraints.maxDuration"), "-2m0s", "maxDuration must be a value greater or equal to 0"),
 					field.Invalid(field.NewPath("spec.constraints.minDuration"), "-1m0s", "minDuration must be a value greater or equal to 0"),
+				},
+			},
+		},
+		"if policy is using the unsupported ML-DSA algorithm constraint, expect a Allowed=false response": {
+			policy: &policyapi.CertificateRequestPolicy{
+				Spec: policyapi.CertificateRequestPolicySpec{
+					Constraints: &policyapi.CertificateRequestPolicyConstraints{
+						PrivateKey: &policyapi.CertificateRequestPolicyConstraintsPrivateKey{
+							Algorithm: &mldsaAlg,
+						},
+					},
+				},
+			},
+			expResponse: approver.WebhookValidationResponse{
+				Allowed: false,
+				Errors: field.ErrorList{
+					field.NotSupported(field.NewPath("spec.constraints.privateKey.algorithm"), cmapi.MLDSAKeyAlgorithm, []string{"RSA", "ECDSA", "Ed25519"}),
 				},
 			},
 		},
