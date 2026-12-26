@@ -258,6 +258,26 @@ func Test_Validate(t *testing.T) {
 				},
 			},
 		},
+		"if allowed.otherUsages has a malformed OID or an OID with a named usage, expect an Allowed=false response": {
+			policy: &policyapi.CertificateRequestPolicy{
+				Spec: policyapi.CertificateRequestPolicySpec{
+					Allowed: &policyapi.CertificateRequestPolicyAllowed{
+						OtherUsages: []string{
+							"1.3.6.1.4.1.311.20.2.2", // valid: Microsoft Smart Card Logon
+							"not-an-oid",             // malformed
+							"1.3.6.1.5.5.7.3.1",      // "server auth"
+						},
+					},
+				},
+			},
+			expResponse: approver.WebhookValidationResponse{
+				Allowed: false,
+				Errors: field.ErrorList{
+					field.Invalid(field.NewPath("spec.allowed.otherUsages[1]"), "not-an-oid", "must be a valid, canonical dotted ASN.1 object identifier (e.g. \"1.3.6.1.4.1.311.20.2.3\")"),
+					field.Invalid(field.NewPath("spec.allowed.otherUsages[2]"), "1.3.6.1.5.5.7.3.1", "this OID has a named key usage; configure it in allowed.usages instead of otherUsages"),
+				},
+			},
+		},
 		"if policy contains invalid allowed.subject.otherAttributes entries, expect an Allowed=false response": {
 			policy: &policyapi.CertificateRequestPolicy{
 				Spec: policyapi.CertificateRequestPolicySpec{
