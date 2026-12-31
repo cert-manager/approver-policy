@@ -178,6 +178,7 @@ type CertificateRequestPolicyAllowed struct {
 type CertificateRequestPolicyAllowedOtherUsage struct {
 	// oid is the dotted ASN.1 object identifier of the extended key usage,
 	// e.g. "1.3.6.1.4.1.311.20.2.2" for Microsoft Smart Card Logon.
+	// +kubebuilder:validation:MinLength=1
 	// +required
 	OID string `json:"oid,omitempty"`
 }
