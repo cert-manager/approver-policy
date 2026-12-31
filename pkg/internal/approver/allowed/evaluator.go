@@ -355,7 +355,9 @@ func (e evaluator) Usages() field.ErrorList {
 func (e evaluator) OtherUsages() field.ErrorList {
 	var el field.ErrorList
 	for _, oid := range e.otherUsages {
-		if !slices.Contains(e.allowed.OtherUsages, oid.String()) {
+		if !slices.ContainsFunc(e.allowed.OtherUsages, func(u policyapi.CertificateRequestPolicyAllowedOtherUsage) bool {
+			return u.OID == oid.String()
+		}) {
 			el = append(el, field.Invalid(e.fldPath.Child("otherUsages"), oid.String(), "extended key usage OID is not allowed"))
 		}
 	}

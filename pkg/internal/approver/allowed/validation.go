@@ -164,12 +164,12 @@ func (a allowed) Validate(_ context.Context, policy *policyapi.CertificateReques
 	// An OID that `usages` can name is checked against spec.usages and never
 	// against allowed.otherUsages, so listing it here would have no effect.
 	otherUsagesPath := fldPath.Child("otherUsages")
-	for i, oid := range allowed.OtherUsages {
-		path := otherUsagesPath.Index(i)
-		if e := validateOID(path, oid); e != nil {
+	for i, entry := range allowed.OtherUsages {
+		path := otherUsagesPath.Index(i).Child("oid")
+		if e := validateOID(path, entry.OID); e != nil {
 			el = append(el, e)
-		} else if parsed, _ := utilpki.ParseObjectIdentifier(oid); isNamedExtKeyUsageOID(parsed) {
-			el = append(el, field.Invalid(path, oid,
+		} else if parsed, _ := utilpki.ParseObjectIdentifier(entry.OID); isNamedExtKeyUsageOID(parsed) {
+			el = append(el, field.Invalid(path, entry.OID,
 				"this OID has a named key usage; configure it in allowed.usages instead of otherUsages"))
 		}
 	}

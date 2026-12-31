@@ -53,7 +53,7 @@ func TestEvaluate_OtherUsages(t *testing.T) {
 
 	tests := map[string]struct {
 		csrModifiers []gen.CSRModifier
-		otherUsages  []string
+		otherUsages  []policyapi.CertificateRequestPolicyAllowedOtherUsage
 		expResult    approver.EvaluationResult
 		// expInMessage and expNotInMessage are checked only when denied.
 		expInMessage    string
@@ -66,12 +66,12 @@ func TestEvaluate_OtherUsages(t *testing.T) {
 		},
 		"an OID without a named usage is not denied if the policy lists it": {
 			csrModifiers: []gen.CSRModifier{withExtKeyUsage(t, serverAuth, testOIDSmartCardLogon)},
-			otherUsages:  []string{testOIDSmartCardLogon.String()},
+			otherUsages:  []policyapi.CertificateRequestPolicyAllowedOtherUsage{{OID: testOIDSmartCardLogon.String()}},
 			expResult:    approver.ResultNotDenied,
 		},
 		"only the OID that the policy does not list is reported": {
 			csrModifiers:    []gen.CSRModifier{withExtKeyUsage(t, serverAuth, testOIDMongoDBCluster, testOIDSmartCardLogon)},
-			otherUsages:     []string{testOIDMongoDBCluster.String()},
+			otherUsages:     []policyapi.CertificateRequestPolicyAllowedOtherUsage{{OID: testOIDMongoDBCluster.String()}},
 			expResult:       approver.ResultDenied,
 			expInMessage:    testOIDSmartCardLogon.String(),
 			expNotInMessage: testOIDMongoDBCluster.String(),

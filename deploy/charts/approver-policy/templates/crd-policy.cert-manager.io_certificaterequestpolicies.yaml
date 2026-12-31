@@ -404,16 +404,28 @@ spec:
                       description: |-
                         otherUsages defines the extended key usage OIDs, other than those
                         which `usages` can name, that may be present in the Extended Key Usage
-                        extension of the CSR. Each entry is a dotted ASN.1 OID, e.g.
-                        "1.3.6.1.4.1.311.20.2.2" for Microsoft Smart Card Logon.
+                        extension of the CSR. Each entry allows one OID.
                         `spec.usages` in a CertificateRequest cannot express these OIDs, so they
                         are read from the CSR.
                         Any such OID in the CSR which is not listed here is denied.
                         An omitted or empty field denies all of them.
                       items:
-                        type: string
+                        description: |-
+                          CertificateRequestPolicyAllowedOtherUsage allows a single extended key
+                          usage OID.
+                        properties:
+                          oid:
+                            description: |-
+                              oid is the dotted ASN.1 object identifier of the extended key usage,
+                              e.g. "1.3.6.1.4.1.311.20.2.2" for Microsoft Smart Card Logon.
+                            type: string
+                        required:
+                          - oid
+                        type: object
                       type: array
-                      x-kubernetes-list-type: set
+                      x-kubernetes-list-map-keys:
+                        - oid
+                      x-kubernetes-list-type: map
                     subject:
                       description: |-
                         subject declares the X.509 Subject attributes allowed in a
