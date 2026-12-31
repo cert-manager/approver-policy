@@ -41,6 +41,11 @@ func isNamedExtKeyUsageOID(oid asn1.ObjectIdentifier) bool {
 // asn1.ObjectIdentifier round-trips to the same string.
 func validateOID(path *field.Path, oid string) *field.Error {
 	parsed, err := utilpki.ParseObjectIdentifier(oid)
+	if err == nil {
+		// ParseObjectIdentifier accepts OIDs that ASN.1 cannot encode, such as
+		// "1" or "3.1".
+		_, err = asn1.Marshal(parsed)
+	}
 	if err != nil || parsed.String() != oid {
 		return field.Invalid(path, oid, "must be a valid, canonical dotted ASN.1 object identifier (e.g. \"1.3.6.1.4.1.311.20.2.3\")")
 	}

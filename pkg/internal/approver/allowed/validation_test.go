@@ -266,6 +266,9 @@ func Test_Validate(t *testing.T) {
 							"1.3.6.1.4.1.311.20.2.2", // valid: Microsoft Smart Card Logon
 							"not-an-oid",             // malformed
 							"1.3.6.1.5.5.7.3.1",      // "server auth"
+							"1",                      // too few arcs
+							"3.1",                    // first arc is greater than 2
+							"1.40.1",                 // second arc is greater than 39
 						},
 					},
 				},
@@ -275,6 +278,9 @@ func Test_Validate(t *testing.T) {
 				Errors: field.ErrorList{
 					field.Invalid(field.NewPath("spec.allowed.otherUsages[1]"), "not-an-oid", "must be a valid, canonical dotted ASN.1 object identifier (e.g. \"1.3.6.1.4.1.311.20.2.3\")"),
 					field.Invalid(field.NewPath("spec.allowed.otherUsages[2]"), "1.3.6.1.5.5.7.3.1", "this OID has a named key usage; configure it in allowed.usages instead of otherUsages"),
+					field.Invalid(field.NewPath("spec.allowed.otherUsages[3]"), "1", "must be a valid, canonical dotted ASN.1 object identifier (e.g. \"1.3.6.1.4.1.311.20.2.3\")"),
+					field.Invalid(field.NewPath("spec.allowed.otherUsages[4]"), "3.1", "must be a valid, canonical dotted ASN.1 object identifier (e.g. \"1.3.6.1.4.1.311.20.2.3\")"),
+					field.Invalid(field.NewPath("spec.allowed.otherUsages[5]"), "1.40.1", "must be a valid, canonical dotted ASN.1 object identifier (e.g. \"1.3.6.1.4.1.311.20.2.3\")"),
 				},
 			},
 		},
