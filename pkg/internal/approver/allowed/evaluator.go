@@ -153,14 +153,14 @@ func (a allowed) Evaluate(_ context.Context, policy *policyapi.CertificateReques
 
 	// Collect the extended key usage OIDs that spec.usages cannot name. A
 	// signer may copy them from the CSR into the certificate, so policy has
-	// to read them from the CSR. The CSR has at most one such extension,
-	// because x509.ParseCertificateRequest rejects duplicate extensions.
+	// to read them from the CSR. Collect them from every such extension, so
+	// that this does not depend on crypto/x509 rejecting duplicates.
 	var otherUsages []asn1.ObjectIdentifier
 	for _, ext := range csr.Extensions {
 		if !ext.Id.Equal(utilpki.OIDExtensionExtendedKeyUsage) {
 			continue
 		}
-		_, otherUsages, err = utilpki.UnmarshalExtKeyUsage(ext.Value)
+		_, oids, err := utilpki.UnmarshalExtKeyUsage(ext.Value)
 		if err != nil {
 			// Fail closed: a signer may copy an extension that we cannot
 			// decode.
@@ -169,6 +169,7 @@ func (a allowed) Evaluate(_ context.Context, policy *policyapi.CertificateReques
 				Message: fmt.Sprintf("Extended Key Usage extension could not be decoded: %v", err),
 			}, nil
 		}
+		otherUsages = append(otherUsages, oids...)
 	}
 
 	// Decode the raw Subject DER directly so duplicate CN/SerialNumber RDNs
