@@ -137,6 +137,18 @@ type CertificateRequestPolicyAllowed struct {
 	// +optional
 	Usages *[]cmapi.KeyUsage `json:"usages,omitempty"` //nolint:kubeapilinter // optionalfields: pre-existing API; changing it now could break clients, revisit for a future API version
 
+	// otherUsages defines the extended key usage OIDs, other than those
+	// which `usages` can name, that may be present in the Extended Key Usage
+	// extension of the CSR. Each entry allows one OID.
+	// `spec.usages` in a CertificateRequest cannot express these OIDs, so they
+	// are read from the CSR.
+	// Any such OID in the CSR which is not listed here is denied.
+	// An omitted or empty field denies all of them.
+	// +listType=map
+	// +listMapKey=oid
+	// +optional
+	OtherUsages []CertificateRequestPolicyAllowedOtherUsage `json:"otherUsages,omitempty"`
+
 	// subject declares the X.509 Subject attributes allowed in a
 	// CertificateRequest. An omitted field forbids any Subject attributes
 	// from being requested.
@@ -159,6 +171,16 @@ type CertificateRequestPolicyAllowed struct {
 	// +listMapKey=oid
 	// +optional
 	OtherNames []CertificateRequestPolicyAllowedOtherName `json:"otherNames,omitempty"` //nolint:kubeapilinter // arrayofstruct: pre-existing API; changing it now could break clients, revisit for a future API version
+}
+
+// CertificateRequestPolicyAllowedOtherUsage allows a single extended key
+// usage OID.
+type CertificateRequestPolicyAllowedOtherUsage struct {
+	// oid is the dotted ASN.1 object identifier of the extended key usage,
+	// e.g. "1.3.6.1.4.1.311.20.2.2" for Microsoft Smart Card Logon.
+	// +kubebuilder:validation:MinLength=1
+	// +required
+	OID string `json:"oid,omitempty"`
 }
 
 // CertificateRequestPolicyAllowedOtherName declares the allowed values for a
